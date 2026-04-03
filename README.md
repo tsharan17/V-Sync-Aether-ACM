@@ -125,8 +125,7 @@ vsync-acm/
 
 ### 🟢 Method 1: Run Locally (Without Docker)
 
-1. Open a terminal in your project folder
-   cd "C:\Users\ShwethaSharan T\Desktop\MY PROJECTS\vsync-acm\acm"
+1. Open a terminal in this project folder
 
 2. Install dependencies (first time only)
    pip install fastapi uvicorn[standard] numpy scipy pydantic aiofiles
