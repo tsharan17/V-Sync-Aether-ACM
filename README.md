@@ -9,12 +9,13 @@
 **An autonomous constellation manager for low Earth orbit.**<br>
 It moves satellites with real orbital physics, looks 24 hours ahead for debris, estimates collision probability and plans maneuvers.
 
+🥈 **2nd prize**, National Space Hackathon 2026, IIT Delhi
+
 [![license: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 ![Python: FastAPI](https://img.shields.io/badge/Python-FastAPI-009688?logo=fastapi&logoColor=white)
 ![physics: RK4 with J2](https://img.shields.io/badge/physics-RK4%20with%20J2-1f6feb)
 ![screening: KD-tree](https://img.shields.io/badge/screening-KD--tree-6f42c1)
 ![fleet: 50 satellites at 550 km](https://img.shields.io/badge/fleet-50%20satellites%20at%20550%20km-0a7ea4)
-![awards: 2nd prize, IIT Delhi](https://img.shields.io/badge/awards-2nd%20prize%2C%20IIT%20Delhi-d4a017)
 
 **[See it](#see-it)** · **[How it works](#how-it-works)** · **[Run it yourself](#run-it-yourself)** · **[API](#run-it-yourself)**
 
@@ -38,11 +39,7 @@ It moves satellites with real orbital physics, looks 24 hours ahead for debris, 
 
 ## Contents
 
-[Achievements](#achievements) · [The problem](#the-problem) · [See it](#see-it) · [How it works](#how-it-works) · [The dashboard](#the-dashboard) · [Run it yourself](#run-it-yourself) · [Repository map](#repository-map) · [What is and is not verified](#what-is-and-is-not-verified) · [Team](#team) · [What is next](#what-is-next) · [Tech stack](#tech-stack) · [Licence](#licence)
-
-## Achievements
-
-🥈 **2nd prize**, National Space Hackathon 2026, IIT Delhi
+[The problem](#the-problem) · [See it](#see-it) · [How it works](#how-it-works) · [The dashboard](#the-dashboard) · [Run it yourself](#run-it-yourself) · [Repository map](#repository-map) · [What is and is not verified](#what-is-and-is-not-verified) · [Team](#team) · [What is next](#what-is-next) · [Tech stack](#tech-stack) · [Licence](#licence)
 
 ## The problem
 
