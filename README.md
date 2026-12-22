@@ -1,211 +1,200 @@
-# 🚀 VSYNC AETHER ACM  
-Autonomous Constellation Manager for Space Debris Avoidance  
-National Space Hackathon 2026 Submission
+<div align="center">
+
+<img src="docs/images/banner.svg" alt="VSync Aether ACM" width="100%">
+
+# VSync Aether ACM
+
+## ***"Fifty satellites. One dashboard. Every close approach in view."***
+
+**An autonomous constellation manager for low Earth orbit.**<br>
+It moves satellites with real orbital physics, looks 24 hours ahead for debris, estimates collision probability and plans maneuvers.
+
+[![license: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
+![Python: FastAPI](https://img.shields.io/badge/Python-FastAPI-009688?logo=fastapi&logoColor=white)
+![physics: RK4 with J2](https://img.shields.io/badge/physics-RK4%20with%20J2-1f6feb)
+![screening: KD-tree](https://img.shields.io/badge/screening-KD--tree-6f42c1)
+![fleet: 50 satellites at 550 km](https://img.shields.io/badge/fleet-50%20satellites%20at%20550%20km-0a7ea4)
+
+**[See it](#see-it)** · **[How it works](#how-it-works)** · **[Run it yourself](#run-it-yourself)** · **[API](#run-it-yourself)**
+
+<table>
+  <tr>
+    <td align="center" width="25%"><h3>🛰️ Propagate</h3><sub>RK4 integration with Earth's J2 bulge</sub></td>
+    <td align="center" width="25%"><h3>🔍 Screen</h3><sub>A KD-tree checks each time step for close approaches</sub></td>
+    <td align="center" width="25%"><h3>🎲 Estimate</h3><sub>Positions as uncertainty, risk as a probability</sub></td>
+    <td align="center" width="25%"><h3>🧮 Plan</h3><sub>Evasion, recovery and graveyard burns</sub></td>
+  </tr>
+</table>
+
+> **The idea:** treat the fleet as one system. A quantum-inspired annealer weighs safety, fuel, uptime and cooldown for
+> all threatened satellites together instead of one at a time.
+
+*National Space Hackathon 2026*
+
+</div>
 
 ---
 
-## 🌌 Overview
+## Contents
+
+[The problem](#the-problem) · [See it](#see-it) · [How it works](#how-it-works) · [The dashboard](#the-dashboard) · [Run it yourself](#run-it-yourself) · [Repository map](#repository-map) · [What is and is not verified](#what-is-and-is-not-verified) · [Recognition](#recognition) · [Team](#team) · [What is next](#what-is-next) · [Tech stack](#tech-stack) · [Licence](#licence)
+
+## The problem
+
+> [!IMPORTANT]
+> Low Earth orbit is crowded, and an operator with dozens of satellites cannot study every close approach by hand. Each unnecessary burn costs
+> fuel, and every missed one could cost the satellite.
+
+## See it
+
+<p align="center"><a href="docs/images/dashboard.jpg"><img src="docs/images/dashboard.jpg" alt="Dashboard: 3D globe, scenario list, conjunction warnings and optimiser panel" width="100%"></a><br><sub><b>The dashboard</b> after the Critical Conjunction scenario: ten red warnings on the right, scenarios and controls on the left.</sub></p>
+
+## How it works
+
+```mermaid
+flowchart LR
+    T([Telemetry or<br/>injected debris]) --> S[Simulation state<br/>50 satellites]
+    S --> P[Propagator<br/>RK4 + J2]
+    P --> K[KD-tree screening<br/>24 h ahead, 2 min steps]
+    K --> C[Closest approach +<br/>collision probability]
+    C --> R{Risk}
+    R -->|red| M[Plan evasion<br/>and recovery]
+    M --> Q[Annealing<br/>optimiser]
+    Q --> B([Burn queue])
+    R -->|yellow| W([Monitor])
+    B --> D([Dashboard])
+    W --> D
+```
+
+| Stage | Detail |
+|---|---|
+| **Fleet** | Walker-style: 5 planes of 10 satellites, 550 km, 53° |
+| **Screening** | Objects within 50 km are candidates; within 5 km they become warnings |
+| **Risk** | Red at a collision probability of 1e-4, yellow at 1e-5, always red under 100 m |
+| **Satellite** | 500 kg dry, 50 kg fuel, Isp 300 s, at most 15 m/s per burn, 10-minute cooldown |
+| **Contact** | A burn executes only with line of sight to one of 6 ground stations |
+| **End of life** | Below 5% fuel, a graveyard burn is queued |
+
+**Ground stations:** Bengaluru, Svalbard, Goldstone, Punta Arenas, IIT Delhi and McMurdo.
+
+### The quantum-inspired parts
+
+| Idea | What it is here |
+|---|---|
+| **Probabilistic state** | Position and velocity as Gaussian uncertainty (200 m for satellites, doubled for debris) |
+| **QUBO-style annealing** | Simulated annealing with an added tunnelling term, choosing *hold* or *evade* for each satellite |
+| **Tensor-style compression** | A truncated SVD of the debris states |
+
+All of it runs on an ordinary computer. No quantum hardware is involved.
+
+## The dashboard
+
+- 3D globe and 2D ground track
+- Conjunction warnings with probability and time to closest approach
+- Fuel budget, maneuver log, station-keeping, ΔV efficiency and satellite inspector tabs
+- Guided scenarios: normal operations, dense debris, critical conjunction, Kessler cascade, end of life and stress test
+
+| Control | What it does |
+|---|---|
+| **Step** | Moves time forward |
+| **+5 RED** | Adds debris 1 km behind satellites, closest approach in about 2 minutes |
+| **+10 YEL** | Adds debris 4 km away |
+| **Burn** | Schedules a burn for the selected satellite |
+| **EOL** | Drains its fuel to trigger end of life |
+| **Reset** | Starts again |
 
-VSYNC AETHER ACM is an advanced Autonomous Constellation Management System designed to monitor, predict, and prevent satellite collisions in Low Earth Orbit (LEO). It is designed by V-Sync team, led by T Sharan and Vedanti Renghe.
+## Run it yourself
 
-With the increasing density of orbital debris, manual monitoring is no longer feasible. This system provides a real-time intelligent solution that:
+```bash
+pip install fastapi "uvicorn[standard]" numpy scipy
+python -m uvicorn backend.main:app --host 0.0.0.0 --port 8000
+```
 
-- Tracks satellite constellations dynamically  
-- Detects potential collision events (conjunctions)  
-- Computes probabilistic collision risks  
-- Automatically executes avoidance maneuvers  
-- Maintains constellation stability and uptime  
+Open **http://localhost:8000**. Keep the terminal open, and press Ctrl+C to stop.
 
----
+<details>
+<summary><b>Docker</b></summary>
 
-## 🎯 Objectives
+```bash
+docker compose up --build
+```
 
-- Ensure zero-collision operation  
-- Optimize fuel consumption (ΔV efficiency)  
-- Maintain high constellation uptime  
-- Enable real-time scalable computation  
-- Provide intuitive visualization and control  
+> [!WARNING]
+> The `Dockerfile` copies only `backend/`, so the container serves the API but not the dashboard. Add `COPY frontend/ ./frontend/` to include it.
 
----
+</details>
 
-## 🧠 System Architecture
+<details open>
+<summary><b>API</b></summary>
 
-The system consists of three main components:
+| Method | Endpoint | What it does |
+|---|---|---|
+| POST | `/api/telemetry` | Load satellite and debris states, then assess |
+| POST | `/api/simulate/step` | `{step_seconds}` moves time forward |
+| POST | `/api/maneuver/schedule` | Schedule burns; checks fuel and the 15 m/s limit, and reports line of sight |
+| POST | `/api/inject_threats` | `RED`, `YELLOW`, `KESSLER` or `STRESS` |
+| POST | `/api/reset` | Start again |
+| POST | `/api/debug/drain_fuel` | Set a satellite's fuel, for demos |
+| GET | `/api/status` | Counts and current warnings |
+| GET | `/api/maneuvers` | Executed and pending burns |
+| GET | `/api/quantum` | Compression, annealing, probability and orbit fidelity |
+| GET | `/api/visualization/snapshot` | Everything the globe draws |
+| GET | `/api/satellite/{id}` | One satellite in detail |
+| GET | `/api/groundstations` | Station list |
+| GET | `/health` | Health check |
 
-### 1. Physics Engine
-- Orbital propagation using RK4 method  
-- J2 perturbation modeling  
-- Real-time satellite state updates  
+Interactive documentation is at `/docs`.
 
-### 2. Collision Detection Engine
-- KD-tree based spatial filtering  
-- Time-to-Closest-Approach (TCA) calculation  
-- Miss distance estimation  
+</details>
 
-### 3. Optimization Engine
-- Global decision-making across all satellites  
-- Multi-objective optimization:
-  - Minimize collision risk  
-  - Minimize fuel usage  
-  - Maintain orbital stability  
+## Repository map
 
----
+| Path | What is in it |
+|---|---|
+| `backend/main.py` | API and dashboard server |
+| `backend/simulation_state.py` | Fleet, time stepping and assessment |
+| `backend/physics/propagator.py` | RK4, J2, coordinates and debris compression |
+| `backend/physics/conjunction.py` | KD-tree screening and closest approach |
+| `backend/physics/probability.py` | Collision probability |
+| `backend/physics/maneuver.py` | Evasion, recovery and graveyard burns |
+| `backend/physics/quantum_optimizer.py` | Annealing optimiser |
+| `backend/physics/ground_station.py` | Stations and line of sight |
+| `frontend/index.html` | The whole dashboard |
 
-## ⚛️ Quantum-Inspired Innovations
+## What is and is not verified
 
-### Probabilistic Collision Modeling
-Satellite positions are treated as uncertainty distributions instead of exact points. Collision probability is computed based on distribution overlap, providing realistic risk estimation.
+Checked by running the app on 22 Dec 2026:
 
-### Global Optimization (QUBO-inspired)
-The entire constellation is optimized as a single system. Multiple maneuver combinations are evaluated simultaneously to find the most efficient global solution.
+| Piece | Status |
+|---|---|
+| Server, dashboard, stepping, reset | Working |
+| Threat detection | Working. 10 injected RED objects gave 10 red warnings |
+| Manual burns | Working when the satellite can see a ground station |
+| **Automatic evasion** | **Needs tuning.** Burns are planned, but in these runs (RED and KESSLER) the optimiser chose *hold* every time, so none were queued. A probability near 1e-4 is small beside the fuel cost in its scoring |
+| Collisions in those runs | None, although no evasion burn fired |
+| Automated tests | None yet |
+| Real satellite data | Not connected; the fleet and debris are simulated |
 
-### Tensor-Based Debris Compression
-Large debris datasets are compressed using structured representations inspired by tensor networks, enabling faster computation in dense environments.
+## Recognition
 
----
+🥈 **2nd**, National Space Hackathon 2026, IIT Delhi
 
-## 🖥️ Frontend Features
+## Team
 
-- Real-time 3D globe visualization  
-- Satellite orbit tracking  
-- Conjunction warning system (RED / YELLOW alerts)  
-- Probability of collision (Pc) and TCA display  
-- Fuel usage and ΔV analytics  
-- Station-keeping monitoring  
-- Maneuver logs and activity tracking  
+**Team V-Sync**, led by T Sharan and Vedanti Renghe.
 
----
+## What is next
 
-## 🎮 Simulation Controls
+- [ ] Rebalance the optimiser so red events trigger burns
+- [ ] Real orbital data (TLE)
+- [ ] Learned maneuver prediction
+- [ ] Several constellations together
+- [ ] Distributed simulation in the cloud
 
-- Step: Advances simulation by selected time  
-- +5 RED: Injects high-risk debris  
-- +10 YEL: Injects moderate-risk debris  
-- Burn: Manual maneuver trigger  
-- EOL: End-of-life simulation  
-- Reset: Restart simulation  
+## Tech stack
 
----
+Python · FastAPI · NumPy · SciPy · Three.js · Docker
 
-## 📈 Scoring Alignment
+## Licence
 
-| Criteria | Implementation |
-|---------|---------------|
-| Safety (25%) | Probabilistic collision detection + auto avoidance |
-| Fuel Efficiency (20%) | Global optimization of maneuvers |
-| Uptime (15%) | Station-keeping and recovery logic |
-| Algorithmic Speed (15%) | KD-tree spatial filtering |
-| UI/UX (15%) | Interactive real-time dashboard |
-| Code Quality (10%) | Modular backend + logging |
-
----
-
-## 📁 Project Structure
-
-vsync-acm/
-│
-├── backend/
-│   ├── physics/
-│   ├── main.py
-│   ├── models.py
-│   ├── simulation_state.py
-│   └── requirements.txt
-│
-├── frontend/
-│   └── index.html
-│
-├── Dockerfile
-├── docker-compose.yml
-├── README.md
-└── demo/
-
----
-
-## ⚙️ Running the Project
-
-### 🟢 Method 1: Run Locally (Without Docker)
-
-1. Open a terminal in this project folder
-
-2. Install dependencies (first time only)
-   pip install fastapi uvicorn[standard] numpy scipy pydantic aiofiles
-
-3. Start the server
-   python -m uvicorn backend.main:app --host 0.0.0.0 --port 8000 --reload
-
-4. Wait for this message
-   INFO:     Application startup complete.
-   INFO:     Uvicorn running on http://0.0.0.0:8000
-
-5. Open your browser
-   http://localhost:8000
-
-That's it. The dashboard loads automatically. The server must stay running in the terminal the entire time — don't close it.
-
----
-
-**To stop the server:** press `Ctrl + C` in the terminal.
-
----
-
-### 🐳 Method 2: Run Using Docker
-
-1. Build the Docker image:
-   docker build -t vsync-acm .
-
-2. Run the container:
-   docker run -p 8000:8000 vsync-acm
-
-OR using docker-compose:
-
-   docker-compose up --build
-
----
-
-## 📡 API Endpoints
-
-- /api/status → Get current simulation state  
-- /api/step → Advance simulation  
-- /api/maneuver → Execute maneuver  
-- /api/reset → Reset simulation  
-
----
-
-## 🧾 Logging & Traceability
-
-- All maneuvers are logged in real time  
-- Events are traceable via Activity Log  
-- System behavior is reproducible  
-
----
-
-## 🎥 Demo
-
-The demo video showcases:
-- Collision detection  
-- Autonomous avoidance  
-- Fuel optimization  
-- Real-time visualization  
-
-See: /demo/demo.mp4
-
----
-
-## 🔮 Future Work
-
-- Integration with real satellite data (TLE)  
-- Machine learning for predictive maneuvering  
-- Multi-constellation coordination  
-- Cloud-based distributed simulation  
-
----
-
-## 📜 License
-
-MIT License
-
----
-
-## ⭐ Final Note
-
-VSYNC AETHER ACM demonstrates how autonomous, intelligent systems can enable safe, efficient, and scalable satellite operations in increasingly crowded orbital environments.
+[MIT](LICENSE).
